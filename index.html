@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PagedAttention · 论文研读手册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f3;color:#162f32;font:16px/1.8 "Microsoft YaHei",sans-serif}header{background:#103c3b;color:white}header div,main{width:min(1150px,94%);margin:auto;display:flex;align-items:center;gap:16px}header div{height:75px}strong{font: bold 21px Arial;letter-spacing:-.7px}i{display:inline-block;width:25px;height:25px;background:repeating-linear-gradient(90deg,#c7f882 0 6px,transparent 6px 9px);transform:skew(-15deg)}small,.tag,code,b,output{font:600 14px/1.6 Consolas,monospace}small{margin-left:auto;color:#c7f882}main{align-items:start;gap:5%;padding:40px 0}aside{width:245px;flex-shrink:0;position:sticky;top:20px}article{flex:1;min-width:0}section{background:white;border:1px solid #dfe6de;border-radius:18px;padding:26px 32px;margin-bottom:20px}h1,h2,h3,p{margin:0 0 14px}h1{font-size:clamp(25px,3vw,35px);line-height:1.4;margin-top:8px}h2{font-size:21px}h3{font-size:17px;margin-top:22px}p{color:#405959}button,select,input,textarea{font:inherit;color:inherit}button,select{cursor:pointer;border:0;background:#e6efe9;padding:9px 16px;border-radius:9px}button:hover{background:#d4e8da}button.go,.active{background:#126659;color:white}nav button{background:transparent;display:block;width:100%;text-align:left;margin:5px 0;font-size:15px}nav b{display:block;opacity:.8;font-size:12px}.tag,b,output{color:#107265}.active b{color:#cafa91}a{color:#19675b}aside p,footer{font-size:14px;color:#59706f;margin:20px 10px}.demo,pre{background:#103c3b;color:#ecfff6;border-radius:14px;padding:22px;margin:15px 0;overflow:auto}.demo b,.demo output{color:#ceff92}.grid,.fields{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.grid span{text-align:center;background:#24514f;border-radius:8px;padding:8px 0;font:15px/1.7 Consolas,monospace}.grid span.on{background:#c7f882;color:#143e36;font-weight:bold}.grid em{display:block;font-style:normal;font-size:21px}input[type=range]{width:100%;accent-color:#b4eb79}.fields{grid-template-columns:repeat(3,1fr);font-size:14px}input:not([type=range]),textarea{display:block;width:100%;padding:10px;border:1px solid #c0cec8;border-radius:8px;background:#fbfcfa;margin:5px 0 12px}textarea{resize:vertical}details,.note{padding:13px 16px;background:#eff5eb;border-radius:10px;margin:14px 0}summary{cursor:pointer;font-weight:bold}details p{margin:10px 0 0}code{background:#ecf1eb;padding:3px 5px;overflow-wrap:anywhere}pre{font:15px/1.8 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}output{display:block;margin-top:10px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row b{margin-left:auto}hr{border:0;border-top:1px solid #dee6dc;margin:20px 0}footer{margin-bottom:60px}
+@media(max-width:800px){main{display:block;padding:15px 0}aside{position:static;width:100%}aside p,aside>.tag,header div>span{display:none}nav{display:flex;overflow:auto;margin-bottom:10px}nav button{white-space:nowrap;width:auto}section{padding:20px 16px}.demo{padding:14px}.grid{gap:5px}header div{height:60px;gap:9px}strong{font-size:18px}small{font-size:12px}.fields{font-size:13px}}
+</style>
+<header><div><i></i><strong>PagedAttention</strong><span>论文研读手册</span><small>CPU / PyTorch</small></div></header>
+<main><aside><div class="tag">学习目录</div><nav></nav><p>复习不会改变学习进度。<br>当前停在 PA-03.3。</p></aside>
+<article><div id="page"></div>
+<section><h2>学完后，给我反馈</h2><p>记录你的思路和卡住的地方。草稿尽量保存在本机浏览器，复制后发回对话，我再据此安排下一课。</p>
+<textarea rows="3" id="memo" placeholder="我理解了……，但还想弄清楚……"></textarea><button id="copy">复制学习反馈</button><output id="msg"></output></section>
+<footer>根据《PagedAttention复现计划》《继续学习PagedAttention》整理 · <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">阅读原论文 ↗</a></footer></article></main>
+<script>
+const $=s=>document.querySelector(s),get=k=>{try{return localStorage.getItem('pa.'+k)||''}catch{return ''}},save=(k,v)=>{try{localStorage.setItem('pa.'+k,v)}catch{}}
+const lessons=[
+['PA-01','Q、K、V 与缩放点积','为什么点积要除以 √dₖ？',`
+<p>先只看一个注意力头。每个 token 的表示经过三组线性投影，得到查询 Q、键 K 和值 V。用当前的 q 和每个 k 做点积，得到相关性分数。把分数变成权重后，再用它们对 v 加权求和。</p>
+<pre>Q [n,dₖ] × Kᵀ [dₖ,n] → 分数 [n,n]
+A = softmax(QKᵀ / √dₖ, dim=-1)
+A [n,n] × V [n,dᵥ] → 输出 [n,dᵥ]</pre>
+<h3>从一项乘积推到整个点积</h3><p>设各分量相互独立、均值为 0、方差为 1。令 Xᵢ = qᵢkᵢ。独立性给出 E[Xᵢ] = 0，且 E[Xᵢ²] = E[qᵢ²]E[kᵢ²] = 1。因此每一项的方差是 1。</p>
+<p>把 dₖ 个独立项相加，方差就是 dₖ。随机变量乘一个常数，方差乘这个常数的平方。于是除以 √dₖ 后方差回到 1，减少大分数让 Softmax 过早饱和的风险。这是简化模型，实际网络的分量可能相关。</p>
+<div class="note"><b>你的 CPU 实验 · dₖ = 1024</b><br>原始方差 1005.8913，距理论值约 1.77%。点积除以 32 后，按原方差推算得到 1005.8913 ÷ 1024 ≈ 0.9823。</div>
+<h3>和 L2 归一化有什么区别？</h3><p>点积等于两个向量的模长之积乘夹角余弦。对非零向量分别除以各自模长，再点积才得到余弦相似度。例如 (3,4) 单位化得到 (0.6,0.8)。√dₖ 只由维度决定，无法把每个向量都变成单位向量。</p>`],
+['PA-01','Softmax 与数值稳定','同一行分数，平移和缩放有什么区别？',`
+<p>对每个查询单独算一行。第 i 个位置的权重是 exp(sᵢ) 除以这一行所有指数之和。若一行分数为 [1,2]，权重约为 [0.269,0.731]。若对应的值是 2 和 6，输出约为 4.924。</p>
+<pre>[1, 2] + 10 → [11,12] → [0.269, 0.731]
+[1, 2] ×  2 → [ 2, 4] → [0.119, 0.881]
+[1, 2] × -1 → [-1,-2] → [0.731, 0.269]</pre>
+<p>统一加 c，分子分母的公因子 exp(c) 会约掉。乘大于 1 的数会拉大分差，乘 0 到 1 之间的数会缩小分差，乘负数会颠倒排序。</p>
+<h3>为什么常常先减最大值？</h3><p>[1000,1001] 直接取指数容易溢出。减去 1001 得到 [-1,0]，所有指数都不超过 1，归一化结果保持不变。</p><pre>z = scores - scores.amax(dim=-1, keepdim=True)
+w = z.exp()
+a = w / w.sum(dim=-1, keepdim=True)</pre>`],
+['PA-02','因果掩码与自回归','未来位置怎样影响了分母？',`
+<p>自回归模型用已有前缀预测下一个 token。训练时并行处理整段序列，第 i 行只能看 j ≤ i 的位置。因此在 Softmax 前把上三角的未来分数设为负无穷。</p>
+<pre>允许访问的位置    0   1   2
+查询 0           ✓   ×   ×
+查询 1           ✓   ✓   ×
+查询 2           ✓   ✓   ✓</pre>
+<h3>回到你当时的疑问</h3><p>假设一行分数为 [0,0,ln 8]，第三项来自未来。先做 Softmax 得到 [0.1,0.1,0.8]。只把末项置零，前两项之和仅为 0.2。未来项即使被清零，仍然影响了前两项的大小。</p>
+<div class="note">先屏蔽得到 [0,0,−∞]，再做 Softmax 得 [0.5,0.5,0]。如果已经做了 Softmax，保留项还要再除以 0.2 才等价。须有有效位置且保留权重之和非零。</div>
+<pre>future = torch.ones_like(scores, dtype=torch.bool).triu(1)
+a = scores.masked_fill(future, -torch.inf).softmax(-1)</pre><p>以上写法用于完整方阵。单步解码只有一行查询，若缓存只含历史和当前 token，就没有未来位置。直接套用方阵的上三角规则会错误地挡住历史。</p>`],
+['PA-03','单步解码与 KV Cache','第 5001 个 token 到来时，哪些量可以复用？',`
+<p>因果掩码保证较早的位置看不到后来的 token。在模型参数、位置编码和前缀保持一致的标准因果推理中，每层过去的 K、V 可以复用。新查询要与历史的键匹配，并读取对应的值。过去的查询不参与新一行的计算。</p>
+<h3>你已答对的形状推导</h3><p>单层单头，省略批次，dₖ = dᵥ = 128。先把新的一行 K、V 加进缓存。</p>
+<pre>Q_new              1 × 128
+K_all, V_all    5001 × 128
+Q_new @ K_all.T    1 × 5001
+softmax 后的权重    1 × 5001
+权重 @ V_all        1 × 128</pre>
+<p>完整重算会得到 5001 行输出。验证时只取最后一行，与缓存路径的单行输出比较。两条路径使用相同输入和缩放，关闭 dropout。</p>
+<pre>torch.testing.assert_close(
+    cached, full[..., -1:, :],
+    atol=1e-6, rtol=1e-5
+)</pre><div class="note">这是小规模 FP32 对照实验的建议。形状推导已通过，独立实现动态缓存仍待验证。</div>`],
+['PA-03.2','动态增长与块大小','一块能放多少个 token 才合适？',`
+<p>已有 5000 行，容量也恰好是 5000 行。相邻内存被占用时，连续数组扩容通常需要申请更大的区域并复制历史。预分配最大长度能省去搬迁，却会为短请求保留大量空位。分页则在末块写满时再分配一块，用块表记录位置。</p>
+<p>外部碎片是空闲区域分散，凑不出所需的大段连续空间。固定大小的块降低了对大段连续空间的需求，但最后一块内部可能还有闲置位置。</p>
+<div class="demo">每个 token 占 1 KiB，忽略块表<br><label>已写入 <output style="display:inline" id="count"></output><input type="range" min="1" max="160" value="100" id="len"></label>块大小 <select id="size" style="color:#103c3b"><option>1</option><option>4</option><option>8</option><option selected>16</option><option>32</option></select><output id="stats"></output></div>
+<h3>上次容易算错的边界</h3><p>100 个 token 占 7 块，每块 16 个位置。末块用了 4 个，还能放 12 个。第 112 个刚好填满，第 113 个才申请新块，也就是再生成第 13 个时。</p>
+<h3>两种方案都没有碎片时</h3><p>10,000 个 token 按每块 1 个或 16 个存放，分别需要 10,000 或 625 个块。若每条映射占 4 字节，块表分别占 40,000 或 2,500 字节。</p><p>你提到的“跳转”可以理解为访问不同内存地址。小块增加映射和分配管理工作，连续访问也可能更少。实际耗时取决于数据布局、缓存与并行方式，不能由块数直接推断慢了 16 倍。</p>`],
+['PA-03.3','逻辑地址 → 物理地址','从逻辑地址找到物理地址',`
+<p>每块存 4 个 token。下标、块号、偏移都从 0 开始。沿用上次的块表，先看下标 6 的例子，再独立完成下标 14 的练习。</p>
+<div class="demo"><div class="row">块表 · 上行为逻辑块，下行为物理块<b>BLOCK SIZE = 4</b></div><div class="grid" id="blocks"></div>
+<label>示例下标 <b id="pos"></b><input id="slider" type="range" min="0" max="11" value="6"></label>
+<div id="math"></div><output id="addr"></output></div>
+<p>整除得到前面有多少个完整块，余数给出块内位置。查表只替换块号，偏移保持不变。这里用二维数组表示存储位置，省略头、K/V 和特征维度。</p></section>
+<section><div class="tag">上次停在这里 · 练习</div><h2>下标为 14 的 token 存在哪里？</h2>
+<form id="quiz"><div class="fields">`+['逻辑块号','块内偏移','物理块号'].map((t,i)=>'<label>'+t+'<input required inputmode="numeric" id="f'+i+'"></label>').join('')+`</div><label>最终访问表达式<input required id="f3" placeholder="KV_cache[?][?]" autocomplete="off"></label><button class="go">检查答案</button><output role="status" id="result"></output></form>
+<details><summary>需要提示时再展开</summary><p>先算 divmod(14, 4)。用商去查块表的上排，对应的下排数字放入第一个方括号。第二个方括号填余数。</p></details>`]]
+let index=5
+function show(n){
+index=n
+const [id,title,heading,body]=lessons[n]
+$('nav').innerHTML=lessons.map(([a,t],i)=>'<button class="'+(i===n?'active':'')+'" onclick="show('+i+')"><b>'+a+(i===5?' · 当前':'')+'</b>'+t+'</button>').join('')
+$('#page').innerHTML='<section><div class="tag">'+id+(n===5?'　/　继续学习':'　/　复习')+'</div><h1>'+heading+'</h1>'+body+(n<5?'<hr><div class="row"><button onclick="show('+(n+1)+')">下一节 →</button><button class="go" onclick="show(5)">返回当前练习</button></div>':'')+'</section>'
+$('#memo').value=get('memo'+n);$('#msg').textContent=''
+if(n===4){
+function calc(){let l=+$('#len').value,s=+$('#size').value,k=Math.ceil(l/s);$('#count').textContent=l+' tokens';$('#stats').textContent=k+' 块 · 已分配 '+k*s+' KiB · 闲置 '+(k*s-l)+' KiB · 第 '+(k*s+1)+' 个 token 需要新块'}
+$('#len').oninput=$('#size').onchange=calc;calc()}
+if(n===5){
+function draw(){let a=+$('#slider').value,q=Math.floor(a/4),r=a%4,t=[6,2,9,4,7];$('#pos').textContent=a;$('#blocks').innerHTML=t.map((v,i)=>'<span class="'+(q===i?'on':'')+'">L'+i+'<em>↓</em>P'+v+'</span>').join('');$('#math').textContent=a+' ÷ 4 = '+q+' 余 '+r+'　·　逻辑块 '+q+' → 物理块 '+t[q];$('#addr').textContent='KV_cache['+t[q]+']['+r+']'}
+$('#slider').oninput=draw;draw()
+for(let j=0;j<4;j++){let f=$('#f'+j);f.value=get('f'+j);f.oninput=()=>{save('f'+j,f.value);$('#result').textContent=''}}
+$('#quiz').onsubmit=e=>{e.preventDefault();let i=['3','2','4','kv_cache[4][2]'].findIndex((a,j)=>$('#f'+j).value.toLowerCase().replace(/\s/g,'')!==a);$('#result').textContent=i<0?'答对了！14 = 3 × 4 + 2，逻辑块 3 映射到物理块 4。请把你的思路写在下方。':['再看看 14 里有几个完整的 4。','偏移取余数，从 0 开始。','在上排找到逻辑块，读出它下方的编号。','请按 KV_cache[物理块号][偏移] 的格式填写。'][i]}}
+$('nav .active').scrollIntoView({inline:'nearest',block:'nearest'});window.scrollTo(0,0)}
+$('#memo').oninput=e=>save('memo'+index,e.target.value)
+$('#copy').onclick=async()=>{let s=lessons[index].slice(0,2).join(' ')+'\n'+(index===5?'下标 14，逻辑块、偏移、物理块、地址：'+[0,1,2,3].map(i=>$('#f'+i).value||'未填').join(' / ')+'\n'+$('#result').textContent+'\n':'')+'我的反馈：'+$('#memo').value;try{await navigator.clipboard.writeText(s);$('#msg').textContent='已复制，请粘贴回学习对话。'}catch{$('#msg').textContent='请手动复制下方内容';let a=document.createElement('textarea');a.value=s;$('#msg').append(a);a.select()}}
+show(5)
+</script></html>
