@@ -2,12 +2,12 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PagedAttention · 论文研读手册</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f6f7f3;color:#162f32;font:16px/1.8 "Microsoft YaHei",sans-serif}header{background:#103c3b;color:white}header div,main{width:min(1150px,94%);margin:auto;display:flex;align-items:center;gap:16px}header div{height:75px}strong{font: bold 21px Arial;letter-spacing:-.7px}i{display:inline-block;width:25px;height:25px;background:repeating-linear-gradient(90deg,#c7f882 0 6px,transparent 6px 9px);transform:skew(-15deg)}small,.tag,code,b,output{font:600 14px/1.6 Consolas,monospace}small{margin-left:auto;color:#c7f882}main{align-items:start;gap:5%;padding:40px 0}aside{width:245px;flex-shrink:0;position:sticky;top:20px}article{flex:1;min-width:0}section{background:white;border:1px solid #dfe6de;border-radius:18px;padding:26px 32px;margin-bottom:20px}h1,h2,h3,p{margin:0 0 14px}h1{font-size:clamp(25px,3vw,35px);line-height:1.4;margin-top:8px}h2{font-size:21px}h3{font-size:17px;margin-top:22px}p{color:#405959}button,select,input,textarea{font:inherit;color:inherit}button,select{cursor:pointer;border:0;background:#e6efe9;padding:9px 16px;border-radius:9px}button:hover{background:#d4e8da}button.go,.active{background:#126659;color:white}nav button{background:transparent;display:block;width:100%;text-align:left;margin:5px 0;font-size:15px}nav b{display:block;opacity:.8;font-size:12px}.tag,b,output{color:#107265}.active b{color:#cafa91}a{color:#19675b}aside p,footer{font-size:14px;color:#59706f;margin:20px 10px}.demo,pre{background:#103c3b;color:#ecfff6;border-radius:14px;padding:22px;margin:15px 0;overflow:auto}.demo b,.demo output{color:#ceff92}.grid,.fields{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.grid span{text-align:center;background:#24514f;border-radius:8px;padding:8px 0;font:15px/1.7 Consolas,monospace}.grid span.on{background:#c7f882;color:#143e36;font-weight:bold}.grid em{display:block;font-style:normal;font-size:21px}input[type=range]{width:100%;accent-color:#b4eb79}.fields{grid-template-columns:repeat(3,1fr);font-size:14px}input:not([type=range]),textarea{display:block;width:100%;padding:10px;border:1px solid #c0cec8;border-radius:8px;background:#fbfcfa;margin:5px 0 12px}textarea{resize:vertical}details,.note{padding:13px 16px;background:#eff5eb;border-radius:10px;margin:14px 0}summary{cursor:pointer;font-weight:bold}details p{margin:10px 0 0}code{background:#ecf1eb;padding:3px 5px;overflow-wrap:anywhere}pre{font:15px/1.8 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}output{display:block;margin-top:10px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row b{margin-left:auto}hr{border:0;border-top:1px solid #dee6dc;margin:20px 0}footer{margin-bottom:60px}
-@media(max-width:800px){main{display:block;padding:15px 0}aside{position:static;width:100%}aside p,aside>.tag,header div>span{display:none}nav{display:flex;overflow:auto;margin-bottom:10px}nav button{white-space:nowrap;width:auto}section{padding:20px 16px}.demo{padding:14px}.grid{gap:5px}header div{height:60px;gap:9px}strong{font-size:18px}small{font-size:12px}.fields{font-size:13px}}
+*{box-sizing:border-box}body{margin:0;background:#f6f7f3;color:#162f32;font:16px/1.8 "Microsoft YaHei",sans-serif}header{background:#103c3b;color:white}header div,main{width:min(1150px,94%);margin:auto;display:flex;align-items:center;gap:16px}header div{height:75px}strong{font: bold 21px Arial;letter-spacing:-.7px}i{display:inline-block;width:25px;height:25px;background:repeating-linear-gradient(90deg,#c7f882 0 6px,transparent 6px 9px);transform:skew(-15deg)}small,.tag,code,b,output{font:600 14px/1.6 Consolas,monospace}small{margin-left:auto;color:#c7f882}main{align-items:start;gap:5%;padding:40px 0}aside{max-height:94vh;overflow:auto;width:245px;flex-shrink:0;position:sticky;top:20px}article{flex:1;min-width:0}section{background:white;border:1px solid #dfe6de;border-radius:18px;padding:26px 32px;margin-bottom:20px}h1,h2,h3,p{margin:0 0 14px}h1{font-size:clamp(25px,3vw,35px);line-height:1.4;margin-top:8px}h2{font-size:21px}h3{font-size:17px;margin-top:22px}p{color:#405959}button,select,input,textarea{font:inherit;color:inherit}button,select{cursor:pointer;border:0;background:#e6efe9;padding:9px 16px;border-radius:9px}button:hover{background:#d4e8da}button.go,.active{background:#126659;color:white}nav button{background:transparent;display:block;width:100%;text-align:left;margin:5px 0;font-size:15px}nav b{display:block;opacity:.8;font-size:12px}.tag,b,output{color:#107265}.active b{color:#cafa91}a{color:#19675b}aside p,footer{font-size:14px;color:#59706f;margin:20px 10px}.demo,pre{background:#103c3b;color:#ecfff6;border-radius:14px;padding:22px;margin:15px 0;overflow:auto}.demo b,.demo output{color:#ceff92}.grid,.fields{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.grid span{text-align:center;background:#24514f;border-radius:8px;padding:8px 0;font:15px/1.7 Consolas,monospace}.grid span.on{background:#c7f882;color:#143e36;font-weight:bold}.grid em{display:block;font-style:normal;font-size:21px}input[type=range]{width:100%;accent-color:#b4eb79}.fields{grid-template-columns:repeat(3,1fr);font-size:14px}input:not([type=range]),textarea{display:block;width:100%;padding:10px;border:1px solid #c0cec8;border-radius:8px;background:#fbfcfa;margin:5px 0 12px}textarea{resize:vertical}details,.note{padding:13px 16px;background:#eff5eb;border-radius:10px;margin:14px 0}summary{cursor:pointer;font-weight:bold}details p{margin:10px 0 0}code{background:#ecf1eb;padding:3px 5px;overflow-wrap:anywhere}pre{font:15px/1.8 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}output{display:block;margin-top:10px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row b{margin-left:auto}hr{border:0;border-top:1px solid #dee6dc;margin:20px 0}footer{margin-bottom:60px}
+@media(max-width:800px){main{display:block;padding:15px 0}aside{max-height:none;position:static;width:100%}aside p,aside>.tag,header div>span{display:none}nav{display:flex;overflow:auto;margin-bottom:10px}nav button{white-space:nowrap;width:auto}section{padding:20px 16px}.demo{padding:14px}.grid{gap:5px}header div{height:60px;gap:9px}strong{font-size:18px}small{font-size:12px}.fields{font-size:13px}}
 </style>
 <header><div><i></i><strong>PagedAttention</strong><span>论文研读手册</span><small>CPU / PyTorch</small></div></header>
 <main><aside><div class="tag">学习目录</div><nav></nav><p>复习不会改变学习进度。<br>当前停在 PA-03.3。</p></aside>
-<article><div id="page"></div>
+<article><div class="note" style="margin-top:0"><b>动手实践 · 4 节 / 约 75 分钟</b><br>地址转换 → 动态追加 → 尾块读取 → CPU 验证<div class="row" style="margin-top:10px"><button class="go" onclick="show(6)">从 PA-03.4 开始</button><button onclick="show(5)">回到上次练习</button></div></div><div id="page"></div>
 <section><h2>学完后，给我反馈</h2><p>记录你的思路和卡住的地方。草稿尽量保存在本机浏览器，复制后发回对话，我再据此安排下一课。</p>
 <textarea rows="3" id="memo" placeholder="我理解了……，但还想弄清楚……"></textarea><button id="copy">复制学习反馈</button><output id="msg"></output></section>
 <footer>根据《PagedAttention复现计划》《继续学习PagedAttention》整理 · <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">阅读原论文 ↗</a></footer></article></main>
@@ -69,14 +69,128 @@ softmax 后的权重    1 × 5001
 <p>整除得到前面有多少个完整块，余数给出块内位置。查表只替换块号，偏移保持不变。这里用二维数组表示存储位置，省略头、K/V 和特征维度。</p></section>
 <section><div class="tag">上次停在这里 · 练习</div><h2>下标为 14 的 token 存在哪里？</h2>
 <form id="quiz"><div class="fields">`+['逻辑块号','块内偏移','物理块号'].map((t,i)=>'<label>'+t+'<input required inputmode="numeric" id="f'+i+'"></label>').join('')+`</div><label>最终访问表达式<input required id="f3" placeholder="KV_cache[?][?]" autocomplete="off"></label><button class="go">检查答案</button><output role="status" id="result"></output></form>
-<details><summary>需要提示时再展开</summary><p>先算 divmod(14, 4)。用商去查块表的上排，对应的下排数字放入第一个方括号。第二个方括号填余数。</p></details>`]]
+<details><summary>需要提示时再展开</summary><p>先算 divmod(14, 4)。用商去查块表的上排，对应的下排数字放入第一个方括号。第二个方括号填余数。</p></details>`],
+['PA-03.4','写出地址转换函数','把查块表写成可测试的 Python 函数',`
+<p>先用 15 分钟把上一题的手算过程写成代码。沿用每块 4 个位置和块表 [6, 2, 9, 4, 7]。先把它看作已分配的容量，假设其中只有前 17 个位置已经写入。</p>
+<h3>为什么还要传入长度？</h3><p>下标 16 和 17 都能查到物理块 7。前者是第 17 个 token，后者是下一个待写位置。只检查块表有没有这一项，就会把没有写入的数据当成有效历史。</p>
+<pre>def locate(i, length, table, block=4):
+    if block &lt;= 0 or not 0 &lt;= length &lt;= len(table)*block:
+        raise ValueError("容量或块大小有误")
+    if not 0 &lt;= i &lt; length:
+        raise IndexError(i)
+    logical, offset = divmod(i, block)
+    return table[logical], offset
+
+t = [6, 2, 9, 4, 7]
+assert locate(3, 17, t) == (6, 3)
+assert locate(4, 17, t) == (2, 0)
+assert locate(16, 17, t) == (7, 0)</pre>
+<p>这里假设参数为整数，块表已经由分配器检查。Python 支持负下标，若不主动拒绝 −1，程序可能悄悄读到最后一块。</p>
+<div class="demo"><label>模拟读取 · 有效长度 17 <input type="range" min="-1" max="20" value="4" id="readPos"></label><output id="readOut"></output></div>
+<h3>独立练习</h3><p>把有效长度改成 12。下标 11 和 12 分别返回什么？先在纸上预测，再写一个能检测越界的测试。</p>
+<details><summary>核对边界测试</summary><pre>assert locate(11, 12, t) == (9, 3)
+try:
+    locate(12, 12, t)
+except IndexError:
+    print("拒绝读取未写入的位置")
+else:
+    raise AssertionError("漏掉了长度检查")</pre>12 个 token 的最后一个下标是 11。新增一个 token 后才能读取下标 12。</details>`],
+['PA-03.5','按需追加与回收','怎样给增长中的序列追加一行 KV？',`
+<p>用 20 分钟模拟一个小型分配器。暂时只考虑单个请求，每块独占。初始长度为 7，块表是 [6, 2]，空闲队列依次为 9、4、7。</p>
+<h3>先找写入位置，再增加长度</h3><p>下一次写入使用旧长度作下标。7 ÷ 4 商 1 余 3，所以第 8 个 token 正好占满物理块 2。再写一次，旧长度为 8，商 2 等于块表长度，此时才取出物理块 9。</p>
+<div class="demo"><div id="pool"></div><output id="event"></output><br><div class="row"><button id="push">追加 1 个</button><button id="pop">撤回 1 个</button><button id="reset">重置</button></div></div>
+<p>试着从 7 追加到 9，再撤回到 8。观察块表末项何时消失。继续追加至 20 后再尝试一次，检查分配失败是否改变原状态。</p>
+<pre>from collections import deque
+table, free = [6, 2], deque([9, 4, 7])
+slots = {}
+
+def append(n, value):
+    j, off = divmod(n, 4)
+    if j == len(table):
+        if not free:
+            raise MemoryError("没有可用块")
+        table.append(free.popleft())
+    slots[table[j], off] = value
+    return n + 1
+
+n = 7
+for x in ("A", "B"):
+    n = append(n, x)
+print(n, table, slots)</pre>
+<p>字典只记录新写的两项，用字符串代替 K、V。实际缓存需要保存每层的张量。移除末尾 token 后，若某个块不再含有有效位置，就可以归还；共享块还要检查引用计数。</p>
+<h3>独立练习</h3><p>从长度 13 撤回到 8，哪些物理块被释放，顺序如何？</p>
+<details><summary>核对释放顺序</summary><p>13 个 token 占 4 块 [6, 2, 9, 4]。13 → 12 时释放 4，12 → 9 仍需 3 块，9 → 8 时释放 9。若队列采用尾部归还，空闲队列变成 [7, 4, 9]。</p></details>`],
+['PA-03.6','还原序列与尾块','如何按原顺序读回不连续的 KV？',`
+<p>用 15 分钟检查读取路径。假设 10 个 token 分布在 [6, 2, 9]，每块有 4 个位置。为方便检查，用 token 下标代替实际向量。</p>
+<pre>物理块 2   [4, 5, 6, 7]
+物理块 6   [0, 1, 2, 3]
+物理块 9   [8, 9, —, —]</pre>
+<p>按物理编号排序，会把 4 到 7 放到开头。按逻辑块依次读取，每一块只取 min(块大小, 总长度 − 本块起点) 个位置，结果才和原序列一致。</p>
+<div class="demo"><label>有效长度 <b id="validN"></b><input type="range" min="1" max="20" value="10" id="validRange"></label><div id="chunks"></div><output id="waste"></output></div>
+<h3>为什么不能简单补零？</h3><p>考虑一个真实位置和一个空位。真实分数是 0，值为 6。如果空位的 K、V 都填 0，对应分数也是 0。两个位置的权重各为 0.5，输出从 6 变成 3。空位参与了 Softmax 的分母。</p>
+<p>调试时可以把空位填成 NaN，读取前先切片。这样一旦读多了，数值检查就很容易暴露问题。</p>
+<h3>独立练习</h3><p>把长度设为 12。如果把末块有效数写成 n % 4，结果会怎样？写一个适用于所有正长度的表达式。</p>
+<details><summary>核对整块边界</summary><p>12 % 4 等于 0，会漏掉最后 4 个 token。正长度的末块有效数可以写为 <code>(n - 1) % 4 + 1</code>。长度为 0 时没有末块，应单独处理。逐块使用 min(4, n − start) 同样能正确处理整块。</p></details>
+<details><summary>深入思考 · 仅比较注意力输出够吗？</summary><p>单个查询没有额外位置偏置或掩码、位置编码已包含在键中时，若 K 和 V 同步做相同的行置换，权重和对应值会一起换位，加权和仍相同。因此下一节先检查读回的张量顺序，再比较输出。</p></details>`],
+['PA-03.7','PyTorch 对照实验','用两道检查定位分页读取错误',`
+<p>留 25 分钟，在安装了 PyTorch 的 CPU 环境里运行下面的完整脚本。先验证逐个 token 写入后能否读回原张量，再验证一个新查询的输出。实验只验证分页存取，计算前会临时拼接连续张量。</p>
+<h3>先画出形状</h3><p>形状 [10, 2, 1, 4, 8] 分别表示物理块总数、K/V、头数、块内位置和特征。取出一个物理块后剩 [2, 1, valid, 8]，所以要沿第 2 维拼接。维度编号从 0 开始。</p>
+<button id="copyLab">复制完整 Python 实验</button><output id="labMsg"></output>
+<pre id="lab">import torch
+from torch.nn.functional import scaled_dot_product_attention as sdpa
+
+torch.manual_seed(42)
+B, D = 4, 8
+table = [6, 2, 9, 4, 7]
+for n in (1, 4, 5, 14, 16, 17, 20):
+    q = torch.randn(1, 1, D)
+    kv = torch.randn(2, 1, n, D)
+    pages = torch.full((10, 2, 1, B, D), torch.nan)
+    for i in range(n):
+        logical, off = divmod(i, B)
+        pages[table[logical], :, :, off, :] = kv[:, :, i, :]
+
+    parts = []
+    for start in range(0, n, B):
+        p = table[start // B]
+        valid = min(B, n - start)
+        parts.append(pages[p, :, :, :valid, :])
+    k, v = torch.cat(parts, dim=2)
+    torch.testing.assert_close(torch.stack([k, v]), kv)
+    actual = sdpa(q, k, v)
+    expected = sdpa(q, kv[0], kv[1])
+    torch.testing.assert_close(actual, expected, atol=1e-6, rtol=1e-5)
+    print(n, &#x27;PASS&#x27;, (actual - expected).abs().max().item())
+</pre>
+<h3>如何判断结果？</h3><p>本机 CPU 实测 7 组长度全部通过，最大绝对误差均为 0。1 测最短序列，4 和 5 测首次跨块，14 测尾块，16 和 17 测再次跨块，20 测满容量。这里两条路径调用同一个算子，结果相同不能证明分页更快。</p>
+<h3>独立练习 · 主动制造错误</h3><p>只把读取循环中的 valid 改为 B，写入代码保持原样。哪几组长度会失败？先预测，再把 n 的取值逐个单独运行，避免第一个断言失败后停止整个循环。</p>
+<details><summary>核对实验并定位原因</summary><p>1、5、14、17 会失败。以 14 为例，读取了 16 行，原张量仅有 14 行，第一道检查就会发现形状不一致。4、16、20 恰好填满末块。恢复 valid 后再跑全部用例。</p></details>
+<div class="note"><b>今天的反馈</b><br>记录一次跨块分配、一个尾块错误和你的实测结果。下一步将尝试直接逐块计算注意力，研究不同块的 Softmax 分母如何合并。</div>`]]
+
 let index=5
 function show(n){
 index=n
 const [id,title,heading,body]=lessons[n]
-$('nav').innerHTML=lessons.map(([a,t],i)=>'<button class="'+(i===n?'active':'')+'" onclick="show('+i+')"><b>'+a+(i===5?' · 当前':'')+'</b>'+t+'</button>').join('')
-$('#page').innerHTML='<section><div class="tag">'+id+(n===5?'　/　继续学习':'　/　复习')+'</div><h1>'+heading+'</h1>'+body+(n<5?'<hr><div class="row"><button onclick="show('+(n+1)+')">下一节 →</button><button class="go" onclick="show(5)">返回当前练习</button></div>':'')+'</section>'
+$('nav').innerHTML=lessons.map(([a,t],i)=>'<button class="'+(i===n?'active':'')+'" onclick="show('+i+')"><b>'+a+(i===5?' · 当前':i>5?' · 练习':'')+'</b>'+t+'</button>').join('')
+$('#page').innerHTML='<section><div class="tag">'+id+(n===5?'　/　继续学习':n>5?'　/　动手实践':'　/　复习')+'</div><h1>'+heading+'</h1>'+body+(n<5?'<hr><div class="row"><button onclick="show('+(n+1)+')">下一节 →</button><button class="go" onclick="show(5)">返回当前练习</button></div>':'')+'</section>'
 $('#memo').value=get('memo'+n);$('#msg').textContent=''
+if(n>=5 && n<lessons.length-1)$('#page section:last-child').insertAdjacentHTML('beforeend','<hr><button class="go" onclick="show('+(n+1)+')">下一节 · '+lessons[n+1][1]+' →</button>')
+if(n===6){
+function read(){let p=+$('#readPos').value,j=Math.floor(p/4);$('#readOut').textContent='下标 '+p+' → '+(p<0||p>=17?'IndexError · 不在有效范围内':'逻辑块 '+j+' → KV_cache['+[6,2,9,4,7][j]+']['+p%4+']')}
+$('#readPos').oninput=read;read()}
+if(n===7){
+let n=7,t=[6,2],f=[9,4,7]
+function drawPool(msg){$('#pool').textContent='长度 '+n+' ｜ 块表 ['+t.join(', ')+'] ｜ 空闲 ['+f.join(', ')+']';$('#event').textContent=msg}
+$('#push').onclick=()=>{if(n===4*t.length&&!f.length)return drawPool('没有空闲块，写入取消')
+let add=n===4*t.length;if(add)t.push(f.shift());let off=n%4;n++;drawPool((add?'申请新块，':'复用末块，')+'写入 ['+t.at(-1)+']['+off+']')}
+$('#pop').onclick=()=>{if(!n)return drawPool('序列已空');n--;if(n%4===0){f.push(t.pop());drawPool('归还物理块 '+f.at(-1))}else drawPool('末块还有 '+n%4+' 个位置在使用')}
+$('#reset').onclick=()=>show(7);drawPool('末块还能写 1 个 token')}
+if(n===8){
+function chunks(){let n=+$('#validRange').value,lines=[];$('#validN').textContent=n
+for(let i=0;i<n;i+=4)lines.push('P'+[6,2,9,4,7][i/4]+'　[ '+Array.from({length:4},(_,j)=>i+j<n?i+j:'—').join(' , ')+' ]')
+$('#chunks').innerHTML=lines.join('<br>');$('#waste').textContent='共读 '+n+' 行，跳过 '+(lines.length*4-n)+' 个空位'}
+$('#validRange').oninput=chunks;chunks()}
+if(n===9)$('#copyLab').onclick=async()=>{try{await navigator.clipboard.writeText($('#lab').textContent);$('#labMsg').textContent='已复制，可保存为 lab.py'}catch{$('#labMsg').textContent='请手动复制下方代码'}}
 if(n===4){
 function calc(){let l=+$('#len').value,s=+$('#size').value,k=Math.ceil(l/s);$('#count').textContent=l+' tokens';$('#stats').textContent=k+' 块 · 已分配 '+k*s+' KiB · 闲置 '+(k*s-l)+' KiB · 第 '+(k*s+1)+' 个 token 需要新块'}
 $('#len').oninput=$('#size').onchange=calc;calc()}
