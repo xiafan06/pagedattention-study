@@ -4,10 +4,10 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f7f3;color:#162f32;font:16px/1.8 "Microsoft YaHei",sans-serif}header{background:#103c3b;color:white}header div,main{width:min(1150px,94%);margin:auto;display:flex;align-items:center;gap:16px}header div{height:75px}strong{font: bold 21px Arial;letter-spacing:-.7px}i{display:inline-block;width:25px;height:25px;background:repeating-linear-gradient(90deg,#c7f882 0 6px,transparent 6px 9px);transform:skew(-15deg)}small,.tag,code,b,output{font:600 14px/1.6 Consolas,monospace}small{margin-left:auto;color:#c7f882}main{align-items:start;gap:5%;padding:40px 0}aside{max-height:94vh;overflow:auto;width:245px;flex-shrink:0;position:sticky;top:20px}article{flex:1;min-width:0}section{background:white;border:1px solid #dfe6de;border-radius:18px;padding:26px 32px;margin-bottom:20px}h1,h2,h3,p{margin:0 0 14px}h1{font-size:clamp(25px,3vw,35px);line-height:1.4;margin-top:8px}h2{font-size:21px}h3{font-size:17px;margin-top:22px}p{color:#405959}button,select,input,textarea{font:inherit;color:inherit}button,select{cursor:pointer;border:0;background:#e6efe9;padding:9px 16px;border-radius:9px}button:hover{background:#d4e8da}button.go,.active{background:#126659;color:white}nav button{background:transparent;display:block;width:100%;text-align:left;margin:5px 0;font-size:15px}nav b{display:block;opacity:.8;font-size:12px}.tag,b,output{color:#107265}.active b{color:#cafa91}a{color:#19675b}aside p,footer{font-size:14px;color:#59706f;margin:20px 10px}.demo,pre{background:#103c3b;color:#ecfff6;border-radius:14px;padding:22px;margin:15px 0;overflow:auto}.demo b,.demo output{color:#ceff92}.grid,.fields{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.grid span{text-align:center;background:#24514f;border-radius:8px;padding:8px 0;font:15px/1.7 Consolas,monospace}.grid span.on{background:#c7f882;color:#143e36;font-weight:bold}.grid em{display:block;font-style:normal;font-size:21px}input[type=range]{width:100%;accent-color:#b4eb79}.fields{grid-template-columns:repeat(3,1fr);font-size:14px}input:not([type=range]),textarea{display:block;width:100%;padding:10px;border:1px solid #c0cec8;border-radius:8px;background:#fbfcfa;margin:5px 0 12px}textarea{resize:vertical}details,.note{padding:13px 16px;background:#eff5eb;border-radius:10px;margin:14px 0}summary{cursor:pointer;font-weight:bold}details p{margin:10px 0 0}code{background:#ecf1eb;padding:3px 5px;overflow-wrap:anywhere}pre{font:15px/1.8 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}output{display:block;margin-top:10px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row b{margin-left:auto}hr{border:0;border-top:1px solid #dee6dc;margin:20px 0}footer{margin-bottom:60px}
 @media(max-width:800px){main{display:block;padding:15px 0}aside{max-height:none;position:static;width:100%}aside p,aside>.tag,header div>span{display:none}nav{display:flex;overflow:auto;margin-bottom:10px}nav button{white-space:nowrap;width:auto}section{padding:20px 16px}.demo{padding:14px}.grid{gap:5px}header div{height:60px;gap:9px}strong{font-size:18px}small{font-size:12px}.fields{font-size:13px}}
-</style>
+.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}.four span{font:14px/1.8 "Microsoft YaHei",sans-serif}.four span.on{background:#c7f882;color:#143e36}.row button:focus-visible{outline:3px solid #e99b47}</style>
 <header><div><i></i><strong>PagedAttention</strong><span>论文研读手册</span><small>CPU / PyTorch</small></div></header>
-<main><aside><div class="tag">学习目录</div><nav></nav><p>复习不会改变学习进度。<br>当前停在 PA-03.3。</p></aside>
-<article><div class="note" style="margin-top:0"><b>动手实践 · 4 节 / 约 75 分钟</b><br>地址转换 → 动态追加 → 尾块读取 → CPU 验证<div class="row" style="margin-top:10px"><button class="go" onclick="show(6)">从 PA-03.4 开始</button><button onclick="show(5)">回到上次练习</button></div></div><div id="page"></div>
+<main><aside><div class="tag">学习目录</div><nav></nav><p>复习不会改变学习进度。<br>当前停在 PA-03.4。</p></aside>
+<article><div class="note" style="margin-top:0"><b>12 月 29 日 · 4 节 / 约 70 分钟</b><br>同块寻址 → 读写边界 → 旧数据 → CPU 验证<div class="row" style="margin-top:10px"><button class="go" onclick="show(10)">开始今天的四节课</button><button onclick="show(6)">返回 PA-03.4</button></div></div><div id="page"></div>
 <section><h2>学完后，给我反馈</h2><p>记录你的思路和卡住的地方。草稿尽量保存在本机浏览器，复制后发回对话，我再据此安排下一课。</p>
 <textarea rows="3" id="memo" placeholder="我理解了……，但还想弄清楚……"></textarea><button id="copy">复制学习反馈</button><output id="msg"></output></section>
 <footer>根据《PagedAttention复现计划》《继续学习PagedAttention》整理 · <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">阅读原论文 ↗</a></footer></article></main>
@@ -71,7 +71,7 @@ softmax 后的权重    1 × 5001
 <form id="quiz"><div class="fields">`+['逻辑块号','块内偏移','物理块号'].map((t,i)=>'<label>'+t+'<input required inputmode="numeric" id="f'+i+'"></label>').join('')+`</div><label>最终访问表达式<input required id="f3" placeholder="KV_cache[?][?]" autocomplete="off"></label><button class="go">检查答案</button><output role="status" id="result"></output></form>
 <details><summary>需要提示时再展开</summary><p>先算 divmod(14, 4)。用商去查块表的上排，对应的下排数字放入第一个方括号。第二个方括号填余数。</p></details>`],
 ['PA-03.4','写出地址转换函数','把查块表写成可测试的 Python 函数',`
-<p>先用 15 分钟把上一题的手算过程写成代码。沿用每块 4 个位置和块表 [6, 2, 9, 4, 7]。先把它看作已分配的容量，假设其中只有前 17 个位置已经写入。</p>
+<p><b>先看下标 16 和 17</b>　两者都在物理块 7，偏移分别是 0 和 1。长度为 17 时只有 0 到 16 可读。</p><button class="go" onclick="show(11)">试着写入下标 17 →</button><hr><p>用 15 分钟把上一题的手算过程写成代码。沿用每块 4 个位置和块表 [6, 2, 9, 4, 7]。先把它看作已分配的容量，假设其中只有前 17 个位置已经写入。</p>
 <h3>为什么还要传入长度？</h3><p>下标 16 和 17 都能查到物理块 7。前者是第 17 个 token，后者是下一个待写位置。只检查块表有没有这一项，就会把没有写入的数据当成有效历史。</p>
 <pre>def locate(i, length, table, block=4):
     if block &lt;= 0 or not 0 &lt;= length &lt;= len(table)*block:
@@ -165,16 +165,133 @@ for n in (1, 4, 5, 14, 16, 17, 20):
 <h3>如何判断结果？</h3><p>本机 CPU 实测 7 组长度全部通过，最大绝对误差均为 0。1 测最短序列，4 和 5 测首次跨块，14 测尾块，16 和 17 测再次跨块，20 测满容量。这里两条路径调用同一个算子，结果相同不能证明分页更快。</p>
 <h3>独立练习 · 主动制造错误</h3><p>只把读取循环中的 valid 改为 B，写入代码保持原样。哪几组长度会失败？先预测，再把 n 的取值逐个单独运行，避免第一个断言失败后停止整个循环。</p>
 <details><summary>核对实验并定位原因</summary><p>1、5、14、17 会失败。以 14 为例，读取了 16 行，原张量仅有 14 行，第一道检查就会发现形状不一致。4、16、20 恰好填满末块。恢复 valid 后再跑全部用例。</p></details>
-<div class="note"><b>今天的反馈</b><br>记录一次跨块分配、一个尾块错误和你的实测结果。下一步将尝试直接逐块计算注意力，研究不同块的 Softmax 分母如何合并。</div>`]]
+<div class="note"><b>今天的反馈</b><br>记录一次跨块分配、一个尾块错误和你的实测结果。下一步将尝试直接逐块计算注意力，研究不同块的 Softmax 分母如何合并。</div>`],
+['PA-03.4A','同块的四个位置','查到了物理块，接下来读哪一格？',`
+<p>15 分钟 · 先把一块想成一排四个座位。下标从 0 开始，第 17 个座位的编号是 16。把编号每四个一组，第一排是 0–3，第五排就是 16–19。</p>
+<pre>逻辑块号    0    1    2    3    4
+物理块号    6    2    9    4    7
+下标 16    4 × 4 + 0  →  P7 的第 0 格
+下标 17    4 × 4 + 1  →  P7 的第 1 格</pre>
+<p>商相同，所以查同一个表项 table[4]。余数不同，所以最终访问的是两格。下面每个格子的上方是序列下标，下方是物理块内的偏移。</p>
+<div class="demo"><label>选取下标 <b id="addrI"></b><input id="addrRange" type="range" min="0" max="19" value="16"></label><div id="addrGrid" class="grid four"></div><output id="addrCalc"></output></div>
+<h3>试一试</h3><p>依次选 15、16、17。15 → 16 时跨过块边界，物理块从 4 变成 7，偏移回到 0。16 → 17 时只改变偏移。这里只演示寻址，能否读取还取决于已写入的长度。</p>
+<h3>独立练习</h3><p>若只知道物理块号为 7，能唯一确定 token 下标吗？再给出偏移 3 呢？假设这张表中的物理块不重复。</p>
+<details><summary>核对反向推导</summary><p>仅有块号时有 16、17、18、19 四个候选。表中 7 位于逻辑块 4，偏移 3 对应 4 × 4 + 3 = 19。若长度只有 17，这个地址存在，但目前不能读。</p></details>`],
+['PA-03.4B','写入前与写入后','为什么长度为 17 时不能读下标 17？',`
+<p>15 分钟 · 想象一排从 0 开始编号的座位，按顺序坐下 17 人。第一人坐 0，最后一人坐 16。下一人会坐 17。块表只记录每排座位在哪里，人数需要另记。</p>
+<div class="demo"><div id="seatInfo"></div><div id="seats" class="grid four"></div><div class="row"><button id="less">撤回一个</button><button id="more">追加一个</button><button id="seventeen">复位</button></div><output id="seatRead" role="status"></output></div>
+<p>按一次“追加一个”。物理地址 [7][1] 和块表都没有变，写入成功后 length 从 17 增加到 18。现在下标 17 满足 0 ≤ 17 &lt; 18，可以读了。撤回再观察一次。</p>
+<pre>读已有数据     0 ≤ i &lt; length
+下一次追加     i = length
+已分配地址     0 ≤ i &lt; capacity</pre>
+<p>这里假定有效位置是连续前缀，容量固定为 20。若 length 等于 20，下一次追加需要先扩容。带空洞的缓存还要额外记录哪些位置有效。</p>
+<h3>独立练习 · 长度为 19，容量为 20</h3><p>最后一个可读下标是几？</p><div class="row" id="choices"><button>17</button><button>18</button><button>19</button><button>20</button></div><output id="reason" role="status"></output>
+<details><summary>再检查两个极端</summary><p>长度为 0 时没有可读位置，第一次写入用 0。长度为 20 时最后一个可读位置是 19，下标 20 已经超出容量。</p></details>`],
+['PA-03.4C','零值与旧数据','为什么不能看格子里的数来判断有效性？',`
+<p>15 分钟 · 假设每个位置只存一个数字。物理块 7 里有 [16, 88, 0, 0]。先写入下标 17，再撤销这次写入，只缩短长度，保留原内存。</p>
+<pre>操作          长度    P7 第 1 格    read(17)
+写入 88        18        88          88
+撤回一步       17        88          拒绝
+追加 0         18         0           0</pre>
+<p>前两行的内存完全相同，却要求给出不同的读取结果。只看内存内容无法区分这两种状态。最后一行表明 0 也能是有效数据。真实 KV 是向量，同样不应靠某个数值判断它是否属于当前请求。</p>
+<h3>找出两处问题</h3><pre>def can_read(i, length):
+    return i &lt;= length</pre>
+<p>设 length = 17。先预测 −1、0、16、17 的结果，再写出修复后的条件。提示：Python 的负下标能访问末尾元素。</p>
+<details><summary>对照测试表</summary><pre>下标         -1      0     16     17
+原条件       True   True   True   True
+正确结果    False   True   True  False</pre><p>使用 <code>0 &lt;= i &lt; length</code>。下界排除负数，上界排除下一次写入位置。如果上层只传了块表，调用者还需传入有效长度或等价的有效位置标记。</p></details>
+<div class="note">上一组实验把空位填成 NaN，是为了让错误容易暴露。实际读取仍按有效长度切片。这里的撤回只演示逻辑失效，不保证旧数据已被擦除。</div>`],
+['PA-03.4D','CPU 实验：读写边界','让程序证明同一个地址能从可读变回不可读',`
+<p>25 分钟 · 用 Python 3 运行，不需要安装额外库。先预测四次打印中最后一列的值。True 表示程序拒绝了读取。下标 17 始终映射到 [7][1]。</p>
+<p>把下面代码保存为 length_lab.py，运行 <code>python length_lab.py</code>。address 只检查容量，read 检查长度，append 先写数据再更新长度。实验使用固定容量，模拟单个请求。</p>
+<button id="copyLength">复制实验代码</button><output id="lengthMsg"></output><pre id="lengthLab">B = 4
+table = [6, 2, 9, 4, 7]
+pages = [[0] * B for _ in range(10)]
+length = 0
 
-let index=5
+def address(i):
+    if not 0 &lt;= i &lt; len(table) * B:
+        raise IndexError(&quot;outside capacity&quot;)
+    j, off = divmod(i, B)
+    return table[j], off
+
+def read(i):
+    if not 0 &lt;= i &lt; length:
+        raise IndexError(&quot;outside length&quot;)
+    p, off = address(i)
+    return pages[p][off]
+
+def append(value):
+    global length
+    p, off = address(length)
+    pages[p][off] = value
+    length += 1
+
+def blocked(i):
+    try:
+        read(i)
+    except IndexError:
+        return True
+    return False
+
+for i in range(17):
+    append(i)
+assert read(0) == 0 and read(16) == 16
+assert blocked(-1) and blocked(17) and blocked(20)
+print(length, pages[7], blocked(17))
+append(88)
+assert read(17) == 88
+print(length, pages[7], blocked(17))
+length -= 1
+assert pages[7][1] == 88 and blocked(17)
+print(length, pages[7], blocked(17))
+append(0)
+assert read(17) == 0
+print(length, pages[7], blocked(17))
+append(18)
+append(19)
+try:
+    append(20)
+except IndexError:
+    assert length == 20 and blocked(20)
+else:
+    raise AssertionError(&quot;overflow&quot;)
+print(&quot;PASS&quot;)
+</pre>
+<details><summary>对照本机运行输出</summary><pre>17 [16, 0, 0, 0] True
+18 [16, 88, 0, 0] False
+17 [16, 88, 0, 0] True
+18 [16, 0, 0, 0] False
+PASS</pre><p>第一行和第四行内存相同，第二行和第三行内存也相同。每一对的读取权限都相反。最后一次超出容量的追加失败后，长度仍为 20。</p></details>
+<h3>独立练习 · 故意引入错误</h3><p>只把 read 里的上界改成 <code>i &lt; len(table) * B</code>。哪条断言会先失败？用一句话解释为什么。恢复后再把 <code>append(88)</code> 和对应断言中的 88 全换成 0，检查程序还能否通过。</p>
+<details><summary>核对错误位置</summary><p>第一处失败是包含 blocked(17) 的组合断言。容量为 20 会放行下标 17，读到初始值 0。恢复严格的长度检查后，即使写入 0 也能通过，因为有效性由长度决定。</p></details>
+<div class="note">复述检查：解释下标 17 在长度 17 和 18 时分别能做什么。想清楚后，再进入 PA-03.5 看容量不足时怎样申请新块。</div>`]]
+
+const order=[0,1,2,3,4,5,6,10,11,12,13,7,8,9]
+let index=6
 function show(n){
 index=n
 const [id,title,heading,body]=lessons[n]
-$('nav').innerHTML=lessons.map(([a,t],i)=>'<button class="'+(i===n?'active':'')+'" onclick="show('+i+')"><b>'+a+(i===5?' · 当前':i>5?' · 练习':'')+'</b>'+t+'</button>').join('')
-$('#page').innerHTML='<section><div class="tag">'+id+(n===5?'　/　继续学习':n>5?'　/　动手实践':'　/　复习')+'</div><h1>'+heading+'</h1>'+body+(n<5?'<hr><div class="row"><button onclick="show('+(n+1)+')">下一节 →</button><button class="go" onclick="show(5)">返回当前练习</button></div>':'')+'</section>'
+$('nav').innerHTML=order.map(i=>(( [a,t] )=>'<button class="'+(i===n?'active':'')+'" onclick="show('+i+')"><b>'+a+(i===6?' · 当前':i>=10?' · 新课':i>6?' · 练习':'')+'</b>'+t+'</button>')(lessons[i])).join('')
+$('#page').innerHTML='<section><div class="tag">'+id+(n===6?'　/　继续学习':n>6?'　/　动手实践':'　/　复习')+'</div><h1>'+heading+'</h1>'+body+(n<5?'<hr><div class="row"><button onclick="show('+(n+1)+')">下一节 →</button><button class="go" onclick="show(6)">返回当前练习</button></div>':'')+'</section>'
 $('#memo').value=get('memo'+n);$('#msg').textContent=''
-if(n>=5 && n<lessons.length-1)$('#page section:last-child').insertAdjacentHTML('beforeend','<hr><button class="go" onclick="show('+(n+1)+')">下一节 · '+lessons[n+1][1]+' →</button>')
+if(n===10){
+function renderAddr(){let i=+$('#addrRange').value,j=Math.floor(i/4),p=[6,2,9,4,7][j]
+$('#addrI').textContent=i
+$('#addrGrid').innerHTML=Array.from({length:4},(_,k)=>'<span class="'+(i%4===k?'on':'')+'">'+(4*j+k)+'<br>偏移 '+k+'</span>').join('')
+$('#addrCalc').textContent=i+' = 4 × '+j+' + '+i%4+' → table['+j+'] = '+p+' → ['+p+']['+i%4+']'}
+$('#addrRange').oninput=renderAddr;renderAddr()}
+if(n===11){
+let len=17
+function seats(){ $('#seatInfo').textContent='物理块 7　长度 '+len+' / 容量 20'
+$('#seats').innerHTML=[16,17,18,19].map(i=>'<span class="'+(i<len?'on':'')+'">'+i+'<br>'+(i<len?'可读':i===len?'待写':'空闲')+'</span>').join('')
+$('#seatRead').textContent='读取 [7][1]　'+(17<len?'17 < '+len+'，可读':'17 ≥ '+len+'，拒绝读取')
+$('#less').disabled=len===16;$('#more').disabled=len===20}
+$('#less').onclick=()=>{len--;seats()};$('#more').onclick=()=>{len++;seats()};$('#seventeen').onclick=()=>{len=17;seats()};seats()
+$('#choices').onclick=e=>{if(e.target.tagName==='BUTTON')$('#reason').textContent=['17 可读，但还有下一格。','答对了。从 0 数到 18 共 19 个位置。','19 是下一次写入的位置。','20 已经超出容量。'][+e.target.textContent-17]}}
+if(n===13)$('#copyLength').onclick=async()=>{try{await navigator.clipboard.writeText($('#lengthLab').textContent);$('#lengthMsg').textContent='已复制'}catch{$('#lengthMsg').textContent='请手动复制下方代码'}}
+const next=order[order.indexOf(n)+1]
+if(n>=5 && next!==undefined)$('#page section:last-child').insertAdjacentHTML('beforeend','<hr><button class="go" onclick="show('+next+')">下一节 · '+lessons[next][1]+' →</button>')
 if(n===6){
 function read(){let p=+$('#readPos').value,j=Math.floor(p/4);$('#readOut').textContent='下标 '+p+' → '+(p<0||p>=17?'IndexError · 不在有效范围内':'逻辑块 '+j+' → KV_cache['+[6,2,9,4,7][j]+']['+p%4+']')}
 $('#readPos').oninput=read;read()}
@@ -202,5 +319,5 @@ $('#quiz').onsubmit=e=>{e.preventDefault();let i=['3','2','4','kv_cache[4][2]'].
 $('nav .active').scrollIntoView({inline:'nearest',block:'nearest'});window.scrollTo(0,0)}
 $('#memo').oninput=e=>save('memo'+index,e.target.value)
 $('#copy').onclick=async()=>{let s=lessons[index].slice(0,2).join(' ')+'\n'+(index===5?'下标 14，逻辑块、偏移、物理块、地址：'+[0,1,2,3].map(i=>$('#f'+i).value||'未填').join(' / ')+'\n'+$('#result').textContent+'\n':'')+'我的反馈：'+$('#memo').value;try{await navigator.clipboard.writeText(s);$('#msg').textContent='已复制，请粘贴回学习对话。'}catch{$('#msg').textContent='请手动复制下方内容';let a=document.createElement('textarea');a.value=s;$('#msg').append(a);a.select()}}
-show(5)
+show(6)
 </script></html>
