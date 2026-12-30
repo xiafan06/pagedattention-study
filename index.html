@@ -7,7 +7,7 @@
 .grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}.four span{font:14px/1.8 "Microsoft YaHei",sans-serif}.four span.on{background:#c7f882;color:#143e36}.row button:focus-visible{outline:3px solid #e99b47}</style>
 <header><div><i></i><strong>PagedAttention</strong><span>论文研读手册</span><small>CPU / PyTorch</small></div></header>
 <main><aside><div class="tag">学习目录</div><nav></nav><p>复习不会改变学习进度。<br>当前停在 PA-03.4。</p></aside>
-<article><div class="note" style="margin-top:0"><b>12 月 29 日 · 4 节 / 约 70 分钟</b><br>同块寻址 → 读写边界 → 旧数据 → CPU 验证<div class="row" style="margin-top:10px"><button class="go" onclick="show(10)">开始今天的四节课</button><button onclick="show(6)">返回 PA-03.4</button></div></div><div id="page"></div>
+<article><div class="note" style="margin-top:0"><b>12 月 30 日 · 4 节 / 约 75 分钟</b><br>批量追加 → 计算块数 → 双请求分配 → CPU 验证<div class="row" style="margin-top:10px"><button class="go" onclick="show(14)">开始今天的四节课</button><button onclick="show(6)">返回 PA-03.4</button></div></div><div id="page"></div>
 <section><h2>学完后，给我反馈</h2><p>记录你的思路和卡住的地方。草稿尽量保存在本机浏览器，复制后发回对话，我再据此安排下一课。</p>
 <textarea rows="3" id="memo" placeholder="我理解了……，但还想弄清楚……"></textarea><button id="copy">复制学习反馈</button><output id="msg"></output></section>
 <footer>根据《PagedAttention复现计划》《继续学习PagedAttention》整理 · <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">阅读原论文 ↗</a></footer></article></main>
@@ -265,14 +265,100 @@ print(&quot;PASS&quot;)
 PASS</pre><p>第一行和第四行内存相同，第二行和第三行内存也相同。每一对的读取权限都相反。最后一次超出容量的追加失败后，长度仍为 20。</p></details>
 <h3>独立练习 · 故意引入错误</h3><p>只把 read 里的上界改成 <code>i &lt; len(table) * B</code>。哪条断言会先失败？用一句话解释为什么。恢复后再把 <code>append(88)</code> 和对应断言中的 88 全换成 0，检查程序还能否通过。</p>
 <details><summary>核对错误位置</summary><p>第一处失败是包含 blocked(17) 的组合断言。容量为 20 会放行下标 17，读到初始值 0。恢复严格的长度检查后，即使写入 0 也能通过，因为有效性由长度决定。</p></details>
-<div class="note">复述检查：解释下标 17 在长度 17 和 18 时分别能做什么。想清楚后，再进入 PA-03.5 看容量不足时怎样申请新块。</div>`]]
+<div class="note">复述检查：解释下标 17 在长度 17 和 18 时分别能做什么。想清楚后，再进入 PA-03.5 看容量不足时怎样申请新块。</div>`],
+['PA-03.5A','一次追加多个 token','一次追加 5 个 token，哪些位置需要新块？',`
+<p>15 分钟 · 从一个已知状态开始。每块 4 格，块表 [6, 2, 9, 4, 7]，已写入 17 个 token。先用手指指出最后一格有效数据，再指出下一格写入位置。</p>
+<pre>下标       16     17     18     19
+物理块 7   已写    空     空     空
+偏移        0      1      2      3</pre>
+<p>把 5 个新值依次记为 a、b、c、d、e。前三个值落在物理块 7 的偏移 1、2、3。若下一块分到 P3，d 和 e 就落在 P3 的偏移 0、1。原先 17 个值都不用移动。</p>
+<div class="demo"><label>计划追加 <b id="batchN"></b> 个<input id="batchRange" type="range" min="0" max="7" value="5"></label><div id="batchMap"></div><output id="batchOut"></output></div>
+<p>拖到 3，再移到 4。注意第 4 个新值才需要跨块。上图是写入计划，只有写入成功后，新增位置才进入可读范围。</p>
+<h3>独立练习</h3><p>改成长度 18、容量 20，一次追加 4 个。新值的下标范围是什么？第几个新值需要 P3？</p>
+<details><summary>核对下标和位置</summary><p>新下标为 18、19、20、21。原末块还能写 2 格，所以第 3 个新值进入 P3。最终长度为 22，容量为 24。下一次写入用下标 22，最后可读的是 21。</p></details>`],
+['PA-03.5B','推导新增块数','为什么要先扣掉已经分配的块？',`
+<p>15 分钟 · 设旧长度为 L，新增数量为 k，块大小为 B，已分配块数为 M。假定每一块都是这个请求独占的，块表中可以有提前预留的块。</p>
+<h3>先算最终占用，再算还差多少</h3>
+<p>追加后总共需要容纳 L + k 个位置。把它除以 B，只要有余数，就需要额外一块。对非负整数 N，写成 N = qB + r。若 r 为 0，加 B − 1 后整除仍为 q；若 r 至少为 1，就会进到 q + 1。</p>
+<pre>total = (L + k + B - 1) // B
+need = max(0, total - M)</pre>
+<p>例如 L = 17，k = 5，B = 4。最终长度 22，至少要 6 块。若已分配 5 块，只差 1 块。若提前分配了 7 块，差值为 −1，新增数量取 0。这里没有主动回收预留块。</p>
+<div class="note">容易算错的地方：只计算新增量的上取整，会把旧末块的空位漏掉。上例按 5 ÷ 4 向上取整会申请 2 块，多申请了 1 块。</div>
+<h3>独立练习</h3><p>每块 4 格，旧长度 8，已预留 3 块，现在要写入 9 个新值。需要再申请几块？</p>
+<div class="row" id="needQuiz"><button>1</button><button>2</button><button>3</button><button>5</button></div><output id="needResult" role="status"></output>
+<details><summary>核对容量</summary><p>8 + 9 = 17，至少要 5 块，减去预留的 3 块还需 2 块。也可以从剩余 4 格出发，9 − 4 = 5，两个新块足够。</p></details>`],
+['PA-03.5C','共用空闲块队列','两个请求的下标 0 为什么不会冲突？',`
+<p>20 分钟 · 两个请求 A、B 各自维护长度和块表，共用一个空闲队列。这里不共享任何已占用块。每块 4 格，队列从左侧取块，初始顺序为 [6, 2, 9, 4, 7]。</p>
+<p>A 先写 7 个值，取走 P6、P2。B 再写 3 个，取走 P9。于是 A 的下标 0 对应 [6][0]，B 的下标 0 对应 [9][0]。查表前要先确定请求。</p>
+<div class="demo"><b>从上面的状态继续</b><pre id="pool30" style="margin:0;padding:12px 0"></pre><div class="row"><button id="a2">A 追加 2</button><button id="b6">B 追加 6</button><button id="b2">B 追加 2</button><button id="again30">重置</button></div><output id="event30" role="status"></output></div>
+<h3>做一次顺序实验</h3><p>先按 A 追加 2，再按 B 追加 6。A 需要 1 块，B 需要 2 块。剩余资源无法同时满足它们。本例规定整批写入或整批拒绝，拒绝时不改变任何状态。重置后反过来按，看哪一个请求失败。</p>
+<p>如果先取走一块才发现第二块不够，程序还得归还第一块。这里采用单线程，先比较需要的块数与空闲块数。并发服务还需要保证检查和占用之间的空闲块不会被其他请求取走。</p>
+<h3>独立练习</h3><p>重置，依次执行 A 追加 2、B 追加 6、B 追加 2。最后 B 的下标 4 映射到哪里？还有几个空闲块？</p>
+<details><summary>逐步核对</summary><p>A 长度变成 9，取走 P4。B 追加 6 被拒，长度保持 3，P7 仍空闲。B 改为追加 2，先填满 P9，再取走 P7。下标 4 对应 [7][0]，空闲块为 0。已分配块中仍有空位，这些空位属于各自的请求。</p></details>`],
+['PA-03.5D','CPU 实验：分配失败','怎样证明一次失败的追加没有改动缓存？',`
+<p>25 分钟 · 只用 Python 3 标准库，保存为 batch_lab.py，运行 <code>python batch_lab.py</code>。保持默认断言开启。代码用整数表示一个 token 的 KV 内容，专门验证地址和分配逻辑。</p>
+<h3>读代码时跟踪三个量</h3><p>表长决定已分配的容量，length 决定读回多少个值，free 记录还能分给其他请求的整块。函数 check 把两个块表和空闲队列拼在一起排序，检查五个块是否都恰好出现一次。本例按需分配，没有预留块。</p>
+<button id="copy30">复制完整实验</button><output id="msg30"></output><pre id="lab30">from collections import deque
 
-const order=[0,1,2,3,4,5,6,10,11,12,13,7,8,9]
+B = 4
+free = deque([6, 2, 9, 4, 7])
+tables = {&#x27;A&#x27;: [], &#x27;B&#x27;: []}
+length = {&#x27;A&#x27;: 0, &#x27;B&#x27;: 0}
+pages = {}
+
+def extend(req, values):
+    t, n = tables[req], length[req]
+    end = n + len(values)
+    need = max(0, (end + B - 1) // B - len(t))
+    if need &gt; len(free):
+        return False
+    for _ in range(need):
+        t.append(free.popleft())
+    for i, v in enumerate(values, n):
+        j, off = divmod(i, B)
+        pages[t[j], off] = v
+    length[req] = end
+    return True
+
+def read(req):
+    t = tables[req]
+    return [pages[t[i // B], i % B]
+            for i in range(length[req])]
+
+def check():
+    ids = tables[&#x27;A&#x27;] + tables[&#x27;B&#x27;] + list(free)
+    assert sorted(ids) == [2, 4, 6, 7, 9]
+    for r in tables:
+        assert len(tables[r]) == (length[r] + B - 1) // B
+
+assert extend(&#x27;A&#x27;, list(range(7)))
+assert extend(&#x27;B&#x27;, [90, 91, 92])
+assert extend(&#x27;A&#x27;, [7, 8])
+check()
+print(tables, list(free))
+before = (list(free), tables[&#x27;B&#x27;][:], length[&#x27;B&#x27;], pages.copy())
+assert not extend(&#x27;B&#x27;, [93] * 6)
+assert before == (list(free), tables[&#x27;B&#x27;], length[&#x27;B&#x27;], pages)
+assert extend(&#x27;B&#x27;, [93, 94])
+check()
+assert read(&#x27;A&#x27;) == list(range(9))
+assert read(&#x27;B&#x27;) == [90, 91, 92, 93, 94]
+print(read(&#x27;A&#x27;), read(&#x27;B&#x27;))
+print(&#x27;PASS&#x27;)
+</pre>
+<details><summary>对照 CPU 实测输出</summary><pre>{'A': [6, 2, 4], 'B': [9]} [7]
+[0, 1, 2, 3, 4, 5, 6, 7, 8] [90, 91, 92, 93, 94]
+PASS</pre><p>第一次打印时只剩 P7。B 追加 6 需要两块，函数提前返回 False。快照比较了空闲顺序、B 的映射和长度、全部已写数据。最后单独读回 A 和 B，确认值与顺序都正确。</p></details>
+<h3>独立练习 · 找到第一个报错点</h3><p>在 <code>return False</code> 前同级插入 <code>free.popleft()</code>，模拟失败时丢失一个块。在这组输入上，哪条检查最先发现问题？恢复代码后，把失败批次从 6 改为 5，预测为什么断言会改变。</p>
+<details><summary>解析两次修改</summary><p>第一种修改会让快照比较失败，因为 [7] 变成了 []。第二种修改让 B 从长度 3 变成 8，只需要一个新块，追加成功，所以 <code>assert not extend(...)</code> 失败。这里改变的是测试预期。还原脚本应再次看到 PASS。</p></details>
+<div class="note">反馈时写下你的预测和实测：如果只剩一块，为什么 B 追加 5 可以成功，追加 6 却会失败？</div>`]]
+
+const order=[0,1,2,3,4,5,6,10,11,12,13,7,14,15,16,17,8,9]
 let index=6
 function show(n){
 index=n
 const [id,title,heading,body]=lessons[n]
-$('nav').innerHTML=order.map(i=>(( [a,t] )=>'<button class="'+(i===n?'active':'')+'" onclick="show('+i+')"><b>'+a+(i===6?' · 当前':i>=10?' · 新课':i>6?' · 练习':'')+'</b>'+t+'</button>')(lessons[i])).join('')
+$('nav').innerHTML=order.map(i=>(( [a,t] )=>'<button class="'+(i===n?'active':'')+'" onclick="show('+i+')"><b>'+a+(i===6?' · 当前':i>=14?' · 新课':i>6?' · 练习':'')+'</b>'+t+'</button>')(lessons[i])).join('')
 $('#page').innerHTML='<section><div class="tag">'+id+(n===6?'　/　继续学习':n>6?'　/　动手实践':'　/　复习')+'</div><h1>'+heading+'</h1>'+body+(n<5?'<hr><div class="row"><button onclick="show('+(n+1)+')">下一节 →</button><button class="go" onclick="show(6)">返回当前练习</button></div>':'')+'</section>'
 $('#memo').value=get('memo'+n);$('#msg').textContent=''
 if(n===10){
@@ -290,6 +376,25 @@ $('#less').disabled=len===16;$('#more').disabled=len===20}
 $('#less').onclick=()=>{len--;seats()};$('#more').onclick=()=>{len++;seats()};$('#seventeen').onclick=()=>{len=17;seats()};seats()
 $('#choices').onclick=e=>{if(e.target.tagName==='BUTTON')$('#reason').textContent=['17 可读，但还有下一格。','答对了。从 0 数到 18 共 19 个位置。','19 是下一次写入的位置。','20 已经超出容量。'][+e.target.textContent-17]}}
 if(n===13)$('#copyLength').onclick=async()=>{try{await navigator.clipboard.writeText($('#lengthLab').textContent);$('#lengthMsg').textContent='已复制'}catch{$('#lengthMsg').textContent='请手动复制下方代码'}}
+if(n===14){
+function batchDraw(){
+let k=+$('#batchRange').value
+$('#batchN').textContent=k
+$('#batchMap').innerHTML=[7,3].map((p,j)=>'<b>P'+p+(j&&k<=3?' · 暂未分配':'')+'</b><div class="grid four">'+Array.from({length:4},(_,x)=>{let off=4*j+x;return '<span class="'+(off&&off<=k?'on':'')+'">'+(16+off)+'<br>'+(off===0?'已写':off<=k?'abcdefg'[off-1]:j&&k<=3?'—':'空')+'</span>'}).join('')+'</div>').join('')
+$('#batchOut').textContent='新增 '+Number(k>3)+' 块 · 完成后长度 '+(17+k)+' · 容量 '+(k>3?24:20)}
+$('#batchRange').oninput=batchDraw;batchDraw()}
+if(n===15)$('#needQuiz').onclick=e=>{if(e.target.tagName==='BUTTON')$('#needResult').textContent=({1:'4 块只有 16 格，还差 1 格。',2:'正确！共需 5 块，已有 3 块。',3:'已经预留的第 3 块也能写。',5:'这是最终需要的总块数，还要扣除已有的 3 块。'})[e.target.textContent]}
+if(n===16){
+let t={A:[6,2],B:[9]},l={A:7,B:3},f=[4,7]
+function paint30(msg){
+$('#pool30').textContent=['A','B'].map(r=>r+'　长度 '+l[r]+'　块表 ['+t[r].join(', ')+']').concat('空闲队列 ['+f.join(', ')+']').join(String.fromCharCode(10))
+$('#event30').textContent=msg}
+function add30(r,k){
+let d=Math.max(0,Math.ceil((l[r]+k)/4)-t[r].length)
+if(d>f.length)return paint30(r+' 需要 '+d+' 块，仅剩 '+f.length+' 块。整批拒绝，状态不变。')
+t[r].push(...f.splice(0,d));l[r]+=k;paint30(r+' 写入成功，新增 '+d+' 块。')}
+$('#a2').onclick=()=>add30('A',2);$('#b6').onclick=()=>add30('B',6);$('#b2').onclick=()=>add30('B',2);$('#again30').onclick=()=>{t={A:[6,2],B:[9]};l={A:7,B:3};f=[4,7];paint30('已重置')};paint30('选择一个请求，观察队列变化。')}
+if(n===17)$('#copy30').onclick=async()=>{try{await navigator.clipboard.writeText($('#lab30').textContent);$('#msg30').textContent='已复制'}catch{$('#msg30').textContent='请手动复制下方代码'}}
 const next=order[order.indexOf(n)+1]
 if(n>=5 && next!==undefined)$('#page section:last-child').insertAdjacentHTML('beforeend','<hr><button class="go" onclick="show('+next+')">下一节 · '+lessons[next][1]+' →</button>')
 if(n===6){
@@ -319,5 +424,5 @@ $('#quiz').onsubmit=e=>{e.preventDefault();let i=['3','2','4','kv_cache[4][2]'].
 $('nav .active').scrollIntoView({inline:'nearest',block:'nearest'});window.scrollTo(0,0)}
 $('#memo').oninput=e=>save('memo'+index,e.target.value)
 $('#copy').onclick=async()=>{let s=lessons[index].slice(0,2).join(' ')+'\n'+(index===5?'下标 14，逻辑块、偏移、物理块、地址：'+[0,1,2,3].map(i=>$('#f'+i).value||'未填').join(' / ')+'\n'+$('#result').textContent+'\n':'')+'我的反馈：'+$('#memo').value;try{await navigator.clipboard.writeText(s);$('#msg').textContent='已复制，请粘贴回学习对话。'}catch{$('#msg').textContent='请手动复制下方内容';let a=document.createElement('textarea');a.value=s;$('#msg').append(a);a.select()}}
-show(6)
+show(location.hash==='#batch'?14:6)
 </script></html>
