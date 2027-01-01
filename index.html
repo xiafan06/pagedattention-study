@@ -7,7 +7,7 @@
 .grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}.four span{font:14px/1.8 "Microsoft YaHei",sans-serif}.four span.on{background:#c7f882;color:#143e36}.row button:focus-visible{outline:3px solid #e99b47}</style>
 <header><div><i></i><strong>PagedAttention</strong><span>论文研读手册</span><small>CPU / PyTorch</small></div></header>
 <main><aside><div class="tag">学习目录</div><nav></nav><p>复习不会改变学习进度。<br>当前停在 PA-03.4。</p></aside>
-<article><div class="note" style="margin-top:0"><b>12 月 30 日 · 4 节 / 约 75 分钟</b><br>批量追加 → 计算块数 → 双请求分配 → CPU 验证<div class="row" style="margin-top:10px"><button class="go" onclick="show(14)">开始今天的四节课</button><button onclick="show(6)">返回 PA-03.4</button></div></div><div id="page"></div>
+<article><div class="note" style="margin-top:0"><b>1 月 1 日 · 4 节 / 约 75 分钟</b><br>有效长度 → 合并权重 → 在线 Softmax → CPU 验证<div class="row" style="margin-top:10px"><button class="go" onclick="show(18)">开始今天的四节课</button><button onclick="show(6)">返回 PA-03.4</button></div></div><div id="page"></div>
 <section><h2>学完后，给我反馈</h2><p>记录你的思路和卡住的地方。草稿尽量保存在本机浏览器，复制后发回对话，我再据此安排下一课。</p>
 <textarea rows="3" id="memo" placeholder="我理解了……，但还想弄清楚……"></textarea><button id="copy">复制学习反馈</button><output id="msg"></output></section>
 <footer>根据《PagedAttention复现计划》《继续学习PagedAttention》整理 · <a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener">阅读原论文 ↗</a></footer></article></main>
@@ -351,14 +351,98 @@ print(&#x27;PASS&#x27;)
 PASS</pre><p>第一次打印时只剩 P7。B 追加 6 需要两块，函数提前返回 False。快照比较了空闲顺序、B 的映射和长度、全部已写数据。最后单独读回 A 和 B，确认值与顺序都正确。</p></details>
 <h3>独立练习 · 找到第一个报错点</h3><p>在 <code>return False</code> 前同级插入 <code>free.popleft()</code>，模拟失败时丢失一个块。在这组输入上，哪条检查最先发现问题？恢复代码后，把失败批次从 6 改为 5，预测为什么断言会改变。</p>
 <details><summary>解析两次修改</summary><p>第一种修改会让快照比较失败，因为 [7] 变成了 []。第二种修改让 B 从长度 3 变成 8，只需要一个新块，追加成功，所以 <code>assert not extend(...)</code> 失败。这里改变的是测试预期。还原脚本应再次看到 PASS。</p></details>
-<div class="note">反馈时写下你的预测和实测：如果只剩一块，为什么 B 追加 5 可以成功，追加 6 却会失败？</div>`]]
+<div class="note">反馈时写下你的预测和实测：如果只剩一块，为什么 B 追加 5 可以成功，追加 6 却会失败？</div>`],
+['PA-03.8','长度怎样改变输出','只多读一格，注意力输出为什么变了？',`
+<p>15 分钟 · 先把块大小缩到 2。块表是 [6, 2]，容量为 4，实际长度为 3。每个位置只保留一个已经算好的注意力分数 s 和一个标量值 v。最后一格保留着旧数据。</p>
+<pre>下标     地址      分数 s    值 v
+ 0      P6[0]       0        2
+ 1      P6[1]       0        4
+ 2      P2[0]      ln 2      9
+ 3      P2[1]      1000    −99</pre>
+<p>先在纸上圈出下标小于 3 的行。前三个分数取指数得到 1、1、2，因为 exp(ln 2) = 2。把每个数除以总和 4，得到权重 ¼、¼、½。输出为 2 × ¼ + 4 × ¼ + 9 × ½ = 6。</p>
+<div class="demo"><label>传给程序的长度 <b id="len1"></b><input id="rng1" type="range" min="1" max="4" value="3"></label><div id="cells1" class="grid four"></div><output id="out1" role="status"></output></div>
+<p>把滑块从 3 拉到 4，模拟误把容量传给读取函数。最后一格的分数远高于其他位置，权重接近 1，输出就接近 −99。上图计算时先减去有效分数的最大值，避免直接计算 exp(1000)。</p>
+<h3>独立练习</h3><p>仍然只有三个有效位置。假设旧格的分数和值都改成 0，误读它还会影响输出吗？</p>
+<details><summary>核对分子与分母</summary><p>会。新增项给分子贡献 1 × 0 = 0，却给分母加了 exp(0) = 1。输出从 24 ÷ 4 变为 24 ÷ 5 = 4.8。读之前就应该按长度切掉该格。</p></details>`],
+['PA-03.9','合并两块的结果','两个块的输出能直接取平均吗？',`
+<p>15 分钟 · 延续上一节，长度固定为 3。P6 内两个值的权重相同，局部输出为 3。P2 只有一个有效值，局部输出为 9。平均得到 6，恰好等于全局结果。试着只改变最后一个有效分数。</p>
+<div class="demo"><label>第三项的指数权重 w = exp(s₂)　<b id="weight1"></b><input id="mass1" type="range" min="1" max="8" value="6"></label><div>局部输出始终是 3 和 9，直接平均为 6。</div><output id="mix1"></output></div>
+<h3>先算每块应占的比重</h3><p>记 Z 为块内各项指数权重之和，U 为这些权重乘以对应值再相加的结果。此处所有块都用同一基准，先不减各块自己的最大值。</p>
+<pre>P6   Z₁ = 1 + 1 = 2     U₁ = 2 + 4 = 6
+P2   Z₂ = w             U₂ = 9w
+全局输出 = (6 + 9w) / (2 + w)</pre>
+<p>当 w = 6 时，P2 占总权重的 6/8，全局输出是 7.5。若只保留两个局部输出，就丢失了这个比重。也可以把公式写成 (Z₁ × 3 + Z₂ × 9) ÷ (Z₁ + Z₂)。</p>
+<h3>独立练习</h3><p>先别动滑块。若第三项的分数改为 0，全局输出是多少？</p>
+<div class="row" id="quiz1"><button>5</button><button>6</button><button>7.5</button></div><output role="status" id="reply1"></output>
+<details><summary>核对特殊情况</summary><p>分数 0 对应 w = 1，三个位置等权，输出为 15 ÷ 3 = 5。对于本例的两个不同局部输出，只有 w = 2 时两个块的总权重相等，才能直接平均。</p></details>`],
+['PA-03.10','在线 Softmax','遇到更大的分数，旧结果怎么换算？',`
+<p>20 分钟 · 仍取三个分数 [0, 0, ln 2]，对应值 [2, 4, 9]。这次要求读完 P6 后只保留三个数，不回头读取它的原始数据。</p>
+<h3>第一步 · 记录当前最大值与两个累加量</h3><pre>m = 已读分数的最大值
+Z = Σ exp(s − m)
+U = Σ exp(s − m) × v</pre><p>读完 P6，m = 0，Z = 2，U = 6。此时 U/Z = 3。读到 P2 后，最大值升到 ln 2。若直接把新权重 1 加到旧分母，会得到 (6 + 9) ÷ (2 + 1) = 5，和手算的 6 不同。</p>
+<h3>第二步 · 把旧项改到同一基准</h3><pre>exp(s − 新 m)
+= exp(s − 旧 m) × exp(旧 m − 新 m)</pre>
+<p>右侧第二项对所有旧位置都相同。所以只要把旧的 Z 和 U 乘以同一系数，便能一次性完成换算。这里系数为 exp(0 − ln 2) = ½。</p>
+<div class="demo"><b id="step1"></b><pre style="padding:0" id="trace1"></pre><div class="row"><button id="prev1">上一步</button><button id="next1">下一步</button></div></div>
+<p>注意只在最后做除法。处理向量值时，U 也是向量，换算系数和 Z 仍是标量。若新块最大值小于旧最大值，基准保持不变，旧项系数为 1。</p>
+<h3>独立练习</h3><p>倒过来先读 P2，再读 P6，保持分数和值配对。第二步是否需要缩小旧量？最终 U 和 Z 各是多少？</p>
+<details><summary>核对逆序计算</summary><p>先读 P2 得 m = ln 2、Z = 1、U = 9。P6 的两个分数都是 0，最大值不变，旧量乘 1。两个新权重都是 ½，所以 Z = 2，U = 9 + 1 + 2 = 12，输出仍为 6。这里固定了分数和有效位置，只改变求和顺序。</p></details>`],
+['PA-03.11','CPU 实验：逐块计算','用连续计算检验逐块 Softmax',`
+<p>25 分钟 · 用 Python 3 标准库运行。先预测长度 1、2、3、4 的结果，再把脚本保存为 online_lab.py，运行 <code>python online_lab.py</code>。前三组只用有效前缀，第四组刻意把旧格也当成输入，演示传错长度的后果。</p>
+<p><code>attend</code> 每次只读一个块，<code>dense</code> 把所有有效行放在一起作为对照。首次读块时旧最大值是负无穷，旧量乘 0。这里假设分数都是有限数，空序列被明确拒绝。</p>
+<button id="copy1">复制完整实验</button><output id="copied1"></output><pre id="code1">from math import exp, log, isclose
 
-const order=[0,1,2,3,4,5,6,10,11,12,13,7,14,15,16,17,8,9]
+# Each pair contains (score, scalar value).
+pages = {6: [(0, 2), (0, 4)],
+         2: [(log(2), 9), (1000, -99)]}
+table = [6, 2]
+
+def attend(n):
+    if not 1 &lt;= n &lt;= 4:
+        raise ValueError(n)
+    m, z, u = -float(&#x27;inf&#x27;), 0.0, 0.0
+    for start in range(0, n, 2):
+        page = pages[table[start // 2]]
+        valid = page[:min(2, n - start)]
+        new = max(m, max(s for s, v in valid))
+        scale = exp(m - new)
+        z *= scale
+        u *= scale
+        for s, v in valid:
+            w = exp(s - new)
+            z += w
+            u += w * v
+        m = new
+    return u / z
+
+def dense(n):
+    rows = [row for p in table for row in pages[p]][:n]
+    peak = max(s for s, v in rows)
+    w = [exp(s - peak) for s, v in rows]
+    return sum(a*v for a, (_, v) in zip(w, rows)) / sum(w)
+
+for n in (1, 2, 3, 4):
+    result = attend(n)
+    print(n, round(result, 6))
+    assert isclose(result, dense(n), abs_tol=1e-12, rel_tol=1e-12)
+assert isclose(attend(3), 6.0)
+print(&quot;PASS&quot;)
+</pre>
+<details><summary>对照本机 CPU 实测</summary><pre>1 2.0
+2 3.0
+3 6.0
+4 -99.0
+PASS</pre><p>两条路径都接收同一个长度，所以即使调用者把 3 错传成 4，它们仍会一致。单独写下已知输入和预期值，才能进一步验证计算是否符合题意。这里用标量模拟注意力归一化，未测 GPU 性能。</p></details>
+<h3>独立练习 · 分别制造两种错误</h3><p>每次从原始脚本开始。① 把 <code>scale = exp(m - new)</code> 改为 <code>scale = 1.0</code>。② 把 <code>valid = page[:min(2, n - start)]</code> 改为 <code>valid = page</code>。分别在哪个长度首次失败？</p>
+<details><summary>核对首个失败样例</summary><p>① 长度 3 时打印 5.0，旧权重没有随最大值更新而缩小。② 长度 1 时就打印 3.0，第一块本应只读值 2，却读了 2 和 4。恢复脚本后再次运行，应看到 PASS。</p></details>
+<div class="note">反馈时写下你最先预测的结果，以及为什么长度正确和换算正确需要分开验证。</div>`]]
+
+const order=[0,1,2,3,4,5,6,10,11,12,13,7,14,15,16,17,8,9,18,19,20,21]
 let index=6
 function show(n){
 index=n
 const [id,title,heading,body]=lessons[n]
-$('nav').innerHTML=order.map(i=>(( [a,t] )=>'<button class="'+(i===n?'active':'')+'" onclick="show('+i+')"><b>'+a+(i===6?' · 当前':i>=14?' · 新课':i>6?' · 练习':'')+'</b>'+t+'</button>')(lessons[i])).join('')
+$('nav').innerHTML=order.map(i=>(( [a,t] )=>'<button class="'+(i===n?'active':'')+'" onclick="show('+i+')"><b>'+a+(i===6?' · 当前':i>=18?' · 新课':i>6?' · 练习':'')+'</b>'+t+'</button>')(lessons[i])).join('')
 $('#page').innerHTML='<section><div class="tag">'+id+(n===6?'　/　继续学习':n>6?'　/　动手实践':'　/　复习')+'</div><h1>'+heading+'</h1>'+body+(n<5?'<hr><div class="row"><button onclick="show('+(n+1)+')">下一节 →</button><button class="go" onclick="show(6)">返回当前练习</button></div>':'')+'</section>'
 $('#memo').value=get('memo'+n);$('#msg').textContent=''
 if(n===10){
@@ -395,6 +479,20 @@ if(d>f.length)return paint30(r+' 需要 '+d+' 块，仅剩 '+f.length+' 块。�
 t[r].push(...f.splice(0,d));l[r]+=k;paint30(r+' 写入成功，新增 '+d+' 块。')}
 $('#a2').onclick=()=>add30('A',2);$('#b6').onclick=()=>add30('B',6);$('#b2').onclick=()=>add30('B',2);$('#again30').onclick=()=>{t={A:[6,2],B:[9]};l={A:7,B:3};f=[4,7];paint30('已重置')};paint30('选择一个请求，观察队列变化。')}
 if(n===17)$('#copy30').onclick=async()=>{try{await navigator.clipboard.writeText($('#lab30').textContent);$('#msg30').textContent='已复制'}catch{$('#msg30').textContent='请手动复制下方代码'}}
+if(n===18){
+function draw1(){let k=+$('#rng1').value,v=[2,4,9,-99],s=[0,0,Math.log(2),1000].slice(0,k),m=Math.max(...s),w=s.map(x=>Math.exp(x-m)),z=w.reduce((a,b)=>a+b)
+$('#len1').textContent=k
+$('#cells1').innerHTML=v.map((x,i)=>'<span class="'+(i<k?'on':'')+'">'+x+'<br>'+(i<k?(100*w[i]/z).toFixed(1)+'%':'排除')+'</span>').join('')
+$('#out1').textContent='输出 '+(w.reduce((a,b,i)=>a+b*v[i],0)/z).toFixed(2)+(k===4?' · 误读旧值':k===3?' · 正确长度':' · 仅看前缀')}
+$('#rng1').oninput=draw1;draw1()}
+if(n===19){
+function mix(){let w=+$('#mass1').value;$('#weight1').textContent=w;$('#mix1').textContent='P2 占 '+w+'/'+(2+w)+' ｜ 输出 '+(6+9*w)+' ÷ '+(2+w)+' ≈ '+((6+9*w)/(2+w)).toFixed(3)}
+$('#mass1').oninput=mix;mix()
+$('#quiz1').onclick=e=>{if(e.target.tagName==='BUTTON')$('#reply1').textContent=({'5':'正确，三个位置各占三分之一。','6':'两个块的总权重分别是 2 和 1。','7.5':'注意分数为 0 时，指数权重为 1。'})[e.target.textContent]}}
+if(n===20){let i=0,a=[['读完 P6','m = 0，Z = 2，U = 6'],['换算旧量','m = ln 2，Z = 2 × ½ = 1，U = 6 × ½ = 3'],['加入 P2','Z = 1 + 1 = 2，U = 3 + 9 = 12'],['归一化','输出 = 12 ÷ 2 = 6']]
+function step(){ $('#step1').textContent=(i+1)+' / 4　'+a[i][0];$('#trace1').textContent=a[i][1];$('#prev1').disabled=i===0;$('#next1').disabled=i===3}
+$('#prev1').onclick=()=>{i--;step()};$('#next1').onclick=()=>{i++;step()};step()}
+if(n===21)$('#copy1').onclick=async()=>{try{await navigator.clipboard.writeText($('#code1').textContent);$('#copied1').textContent='已复制'}catch{$('#copied1').textContent='请手动复制下方代码'}}
 const next=order[order.indexOf(n)+1]
 if(n>=5 && next!==undefined)$('#page section:last-child').insertAdjacentHTML('beforeend','<hr><button class="go" onclick="show('+next+')">下一节 · '+lessons[next][1]+' →</button>')
 if(n===6){
@@ -424,5 +522,5 @@ $('#quiz').onsubmit=e=>{e.preventDefault();let i=['3','2','4','kv_cache[4][2]'].
 $('nav .active').scrollIntoView({inline:'nearest',block:'nearest'});window.scrollTo(0,0)}
 $('#memo').oninput=e=>save('memo'+index,e.target.value)
 $('#copy').onclick=async()=>{let s=lessons[index].slice(0,2).join(' ')+'\n'+(index===5?'下标 14，逻辑块、偏移、物理块、地址：'+[0,1,2,3].map(i=>$('#f'+i).value||'未填').join(' / ')+'\n'+$('#result').textContent+'\n':'')+'我的反馈：'+$('#memo').value;try{await navigator.clipboard.writeText(s);$('#msg').textContent='已复制，请粘贴回学习对话。'}catch{$('#msg').textContent='请手动复制下方内容';let a=document.createElement('textarea');a.value=s;$('#msg').append(a);a.select()}}
-show(location.hash==='#batch'?14:6)
+show(location.hash==='#online'?18:location.hash==='#batch'?14:6)
 </script></html>
